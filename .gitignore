@@ -1,7 +1,3 @@
-# Datos (cada persona usa su propia copia del CSV)
-Life Expectancy Data.csv
-Life_Expectancy_Data.csv
-
 # Python
 __pycache__/
 .venv/
