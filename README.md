@@ -21,7 +21,7 @@ Trae problemas reales de calidad de datos. Tiene valores faltantes, valores extr
 Es un indicador fácil de entender. La esperanza de vida es una cifra que cualquier persona comprende.
 Resume bien las condiciones de una población. Refleja su salud y su nivel de desarrollo.
 Dashboard
-![Dashboard](Captura de pantalla 2026-12-06 183520.png)
+![Dashboard](<Captura de pantalla 2026-12-06 183520.png>)
 
 **Dashboard publicado:** https://esperanza-vida-diego.streamlit.app
 
@@ -31,12 +31,12 @@ La brecha se cierra, pero despacio. Entre 2000-2005 y 2011-2015, los países en 
 La mortalidad adulta bajó, y más escolaridad va de la mano con una vida más larga. Entre 2000 y 2015, la mediana de la mortalidad adulta pasó de 176 a 157 por cada 1.000 adultos en los países en desarrollo, y de 87 a 65 en los desarrollados. Por su parte, la mediana de la esperanza de vida sube de 57 años con escolaridad baja a 78 con escolaridad muy alta. Son asociaciones, no prueban causalidad. Conviene leerlas con cautela por los problemas de calidad del dataset.
 
 ## Instalación y ejecución local
-Clonar el repositorio: git clone https://github.com/DiegoCh2024/dashboard_life_expectancy.git
-Entrar a la carpeta y crear el entorno virtual: cd dashboard_life_expectancy y luego python -m venv .venv
-Activarlo: .venv\Scripts\Activate.ps1
-Instalar las librerías: pip install -r requirements.txt
-Ejecutar: streamlit run app.py y abrir http://localhost:8501
-El archivo Life Expectancy Data.csv ya está incluido en el repositorio, así que no hace falta descargarlo aparte. Si PowerShell no permite activar el entorno virtual, ejecuta primero Set-ExecutionPolicy -Scope CurrentUser RemoteSigned. Probado con Python 3.13 en Windows.
+1. Clonar el repositorio: git clone https://github.com/DiegoCh2024/dashboard_life_expectancy.git
+2. Entrar a la carpeta y crear el entorno virtual: cd dashboard_life_expectancy y luego python -m venv .venv
+3. Activarlo: .venv\Scripts\Activate.ps1
+4. Instalar las librerías: pip install -r requirements.txt
+5. Ejecutar: streamlit run app.py y abrir http://localhost:8501
+6. El archivo Life Expectancy Data.csv ya está incluido en el repositorio, así que no hace falta descargarlo aparte. Si PowerShell no permite activar el entorno virtual, ejecuta primero Set-ExecutionPolicy -Scope CurrentUser RemoteSigned. Probado con Python 3.13 en Windows.
 
 ## Autor
 Diego Armando Chacón Mora · Programación para el análisis de datos (203008069), grupo 203008069_43 · Universidad Nacional Abierta y a Distancia (UNAD) · Diciembre de 2026
