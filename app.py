@@ -37,6 +37,8 @@ st.set_page_config(page_title="Esperanza de vida · OMS", page_icon="🌍", layo
 sns.set_theme(style="whitegrid")
 COLORES_STATUS = {"Developed": "#2a78d6", "Developing": "#eb6834"}  # un color fijo por grupo
 ORDEN_STATUS = ["Developed", "Developing"]
+# Nombres en español solo para mostrar: los datos conservan los valores originales de Status
+NOMBRES_STATUS = {"Developed": "Desarrollados", "Developing": "En desarrollo"}
 
 # Periodos del gráfico de barras (sección 3.8 de la Tarea 3)
 CORTES_PERIODO = [1999, 2005, 2010, 2015]
@@ -94,6 +96,19 @@ def presentes(serie: pd.Series, orden: list) -> list:
     return [c for c in orden if c in set(serie.dropna())]
 
 
+def categorias_con_datos(df: pd.DataFrame, columna: str) -> list:
+    """Categorías creadas con pd.cut que tienen datos de esperanza de vida, en su orden original."""
+    serie = df.loc[df["Life expectancy"].notna(), columna]
+    return serie.cat.remove_unused_categories().cat.categories.tolist()
+
+
+def leyenda_en_espanol(ax) -> None:
+    """Leyenda debajo del gráfico con los nombres en español (solo cambia el texto)."""
+    manijas, etiquetas = ax.get_legend_handles_labels()
+    ax.legend(manijas, [NOMBRES_STATUS.get(e, e) for e in etiquetas], title="Estado de desarrollo",
+              loc="upper center", bbox_to_anchor=(0.5, -0.18), ncol=2)
+
+
 # ---------------------------------------------------------------------------
 # Gráficos de la Tarea 3
 # ---------------------------------------------------------------------------
@@ -101,8 +116,10 @@ def presentes(serie: pd.Series, orden: list) -> list:
 
 def boxplot_status(df: pd.DataFrame):
     fig, ax = plt.subplots(figsize=TAMANO_FIGURA)
+    orden = presentes(df["Status"], ORDEN_STATUS)
     sns.boxplot(data=df, x="Status", y="Life expectancy", hue="Status", palette=COLORES_STATUS,
-                order=presentes(df["Status"], ORDEN_STATUS), legend=False, ax=ax)
+                order=orden, legend=False, ax=ax)
+    ax.set_xticks(range(len(orden)), [NOMBRES_STATUS[s] for s in orden])  # solo el texto del eje
     ax.set_title("Distribución de la esperanza de vida\npor estado de desarrollo")
     ax.set_xlabel("Estado de desarrollo")
     ax.set_ylabel("Esperanza de vida (años)")
@@ -113,7 +130,7 @@ def boxplot_status(df: pd.DataFrame):
 def barras_periodo(df: pd.DataFrame):
     fig, ax = plt.subplots(figsize=TAMANO_FIGURA)
     sns.barplot(data=df, x="Periodo", y="Life expectancy", hue="Status", palette=COLORES_STATUS,
-                order=presentes(df["Periodo"].astype(str), ETIQUETAS_PERIODO),
+                order=categorias_con_datos(df, "Periodo"),
                 hue_order=presentes(df["Status"], ORDEN_STATUS), errorbar=None, ax=ax)
     for contenedor in ax.containers:
         ax.bar_label(contenedor, labels=[es(v) for v in contenedor.datavalues], padding=3)
@@ -121,7 +138,7 @@ def barras_periodo(df: pd.DataFrame):
     ax.set_xlabel("Periodo")
     ax.set_ylabel("Esperanza de vida media (años)")
     ax.set_ylim(0, 95)
-    ax.legend(title="Estado de desarrollo", loc="upper center", bbox_to_anchor=(0.5, -0.18), ncol=2)
+    leyenda_en_espanol(ax)
     fig.tight_layout()
     return fig
 
@@ -129,7 +146,7 @@ def barras_periodo(df: pd.DataFrame):
 def violin_escolaridad(df: pd.DataFrame):
     fig, ax = plt.subplots(figsize=TAMANO_FIGURA)
     sns.violinplot(data=df, x="Schooling_cat", y="Life expectancy",
-                   order=presentes(df["Schooling_cat"].astype(str), ETIQUETAS_ESCOLARIDAD),
+                   order=categorias_con_datos(df, "Schooling_cat"),
                    color="#2a78d6", inner="quartile", ax=ax)
     ax.set_title("Distribución de la esperanza de vida\nsegún el nivel de escolaridad")
     ax.set_xlabel("Nivel de escolaridad")
@@ -148,7 +165,7 @@ def tendencia_mortalidad(df: pd.DataFrame):
     ax.set_ylabel("Mortalidad adulta (por 1.000 habitantes)")
     ax.xaxis.set_major_locator(MaxNLocator(integer=True))
     # Leyenda debajo del gráfico (como en las barras) para que no tape las líneas
-    ax.legend(title="Estado de desarrollo", loc="upper center", bbox_to_anchor=(0.5, -0.18), ncol=2)
+    leyenda_en_espanol(ax)
     fig.tight_layout()
     return fig
 
@@ -193,11 +210,12 @@ def frase_azar(p: float) -> str:
 
 @st.cache_data
 def cifras_hallazgos(df: pd.DataFrame) -> dict:
+    medias = df.groupby("Status")["Life expectancy"].mean()
     medianas = df.groupby("Status")["Life expectancy"].median()
     desv = df.groupby("Status")["Life expectancy"].std()
-    # Redondeadas a un decimal, como las etiquetas del gráfico de barras, para que el texto
-    # y el gráfico muestren las mismas cifras
-    periodo = df.groupby(["Periodo", "Status"], observed=True)["Life expectancy"].mean().unstack().round(1)
+    # Sin redondear: las ganancias y la brecha se calculan con los promedios exactos y solo se
+    # redondean al mostrarlas (así se evita el doble redondeo)
+    periodo = df.groupby(["Periodo", "Status"], observed=True)["Life expectancy"].mean().unstack()
     primero, ultimo = ETIQUETAS_PERIODO[0], ETIQUETAS_PERIODO[-1]
     mort = df.groupby(["Year", "Status"])["Adult Mortality"].median().unstack()
     esc = df.groupby("Schooling_cat", observed=True)["Life expectancy"].median()
@@ -205,6 +223,7 @@ def cifras_hallazgos(df: pd.DataFrame) -> dict:
     return {
         "registros": len(df), "paises": df["Country"].nunique(),
         "anio_ini": anio_ini, "anio_fin": anio_fin,
+        "media_dev": medias["Developed"], "media_ing": medias["Developing"],
         "mediana_dev": medianas["Developed"], "mediana_ing": medianas["Developing"],
         "desv_dev": desv["Developed"], "desv_ing": desv["Developing"],
         "ing_ini": periodo.loc[primero, "Developing"], "ing_fin": periodo.loc[ultimo, "Developing"],
@@ -248,14 +267,22 @@ with st.sidebar:
     st.header("Filtros")
     anio_ini, anio_fin = st.slider("Rango de años", anio_min, anio_max, (anio_min, anio_max))
     estados = st.multiselect("Estado de desarrollo", ORDEN_STATUS, default=ORDEN_STATUS,
-                             help="Clasificación del dataset (columna Status): Developed = países "
-                                  "desarrollados; Developing = países en desarrollo.")
-    paises = st.multiselect("Países (opcional)", sorted(df["Country"].unique()),
+                             format_func=NOMBRES_STATUS.get,
+                             help="Clasificación del dataset (columna Status): Desarrollados = "
+                                  "Developed; En desarrollo = Developing.")
+    # Los países disponibles dependen de los años y estados elegidos. Antes de crear el widget
+    # se quitan de la selección los países que ya no están entre las opciones; los demás se conservan.
+    opciones_paises = sorted(df.loc[df["Year"].between(anio_ini, anio_fin) & df["Status"].isin(estados),
+                                    "Country"].unique())
+    if "paises" in st.session_state:
+        st.session_state["paises"] = [p for p in st.session_state["paises"] if p in opciones_paises]
+    paises = st.multiselect("Países (opcional)", opciones_paises, key="paises",
                             placeholder="Todos los países",
-                            help="Déjalo vacío para incluir todos los países.")
+                            help="Déjalo vacío para incluir todos los países. Solo aparecen los "
+                                 "países con datos en los años y estados elegidos.")
     st.divider()
     st.caption("Los filtros actualizan las métricas, los gráficos y la comparación entre grupos. "
-               "La sección de hallazgos siempre usa todos los datos.")
+               "La sección «Hallazgos globales del EDA» siempre usa todos los datos.")
 
 if not estados:
     st.warning("Selecciona al menos un estado de desarrollo en la barra lateral.")
@@ -305,11 +332,13 @@ with g1:
 with g2:
     mostrar(barras_periodo(df_f))
     st.caption("**Cómo leerlo:** cada barra es la esperanza de vida media de un grupo en un periodo. "
-               "Si la barra crece de un periodo a otro, ese grupo mejoró.")
+               "Si la barra crece de un periodo a otro, ese grupo mejoró. **Nota:** las etiquetas están "
+               "redondeadas a un decimal. Las ganancias y la brecha de los hallazgos se calculan con los "
+               "promedios sin redondear, así que pueden diferir en 0,1 de la resta de las etiquetas.")
 
 g3, g4 = st.columns(2, gap="large")
 with g3:
-    if df_f["Schooling_cat"].notna().any():
+    if categorias_con_datos(df_f, "Schooling_cat"):
         mostrar(violin_escolaridad(df_f))
         st.caption("**Cómo leerlo:** cuanto más ancha la figura, más registros tienen ese valor. "
                    "Las líneas internas marcan el 25 %, la mediana y el 75 %. Escolaridad: baja "
@@ -387,8 +416,9 @@ else:
 # ---------------------------------------------------------------------------
 
 h = cifras_hallazgos(df)
-st.header("Hallazgos")
-st.caption(f"Con todos los datos ({h['anio_ini']}-{h['anio_fin']}), sin aplicar los filtros.")
+st.header("Hallazgos globales del EDA")
+st.caption(f"Resultados del análisis exploratorio con todos los datos ({h['anio_ini']}-{h['anio_fin']}): "
+           f"no cambian con los filtros de la barra lateral.")
 
 st.subheader("1. ¿Qué analicé?")
 st.markdown(
@@ -409,7 +439,8 @@ st.markdown(
 - **La brecha se está cerrando, pero despacio.** Entre {h['periodo_ini']} y {h['periodo_fin']}, los países en
   desarrollo ganaron **{es(h['ing_fin'] - h['ing_ini'])} años** de vida ({es(h['ing_ini'])} → {es(h['ing_fin'])})
   y los desarrollados **{es(h['dev_fin'] - h['dev_ini'])}** ({es(h['dev_ini'])} → {es(h['dev_fin'])}).
-  La distancia entre ambos pasó de **{es(h['brecha_ini'])} a {es(h['brecha_fin'])} años**.
+  La distancia entre ambos pasó de **{es(h['brecha_ini'])} a {es(h['brecha_fin'])} años**
+  (se redujo {es(h['brecha_ini'] - h['brecha_fin'])} años).
 - **La mortalidad adulta bajó, pero sigue siendo mucho más alta en los países en desarrollo.** De cada 1.000
   adultos, la mediana pasó de {es(h['mort_ing_ini'], 0)} a **{es(h['mort_ing_fin'], 0)}** en los países en
   desarrollo y de {es(h['mort_dev_ini'], 0)} a **{es(h['mort_dev_fin'], 0)}** en los desarrollados.
@@ -420,11 +451,12 @@ st.markdown(
 
 st.subheader("3. ¿Qué significa?")
 st.markdown(
-    """
+    f"""
 - **El país donde se nace pesa mucho.** Una persona de un país en desarrollo vive, en promedio, alrededor de
-  12 años menos, y la sección anterior muestra que esa diferencia no se explica por casualidad.
+  {es(h['media_dev'] - h['media_ing'], 0)} años menos ({es(h['media_ing'])} frente a {es(h['media_dev'])} años
+  en los países desarrollados).
 - **El progreso es real, pero lento.** Los países en desarrollo mejoran más rápido que los desarrollados,
-  aunque en una década la brecha solo se redujo en un año.
+  aunque en una década la brecha solo se redujo {es(h['brecha_ini'] - h['brecha_fin'])} años.
 - **El promedio esconde desigualdades.** Dentro de los países en desarrollo hay realidades muy distintas: un
   solo número no describe bien a todo el grupo.
 - **Escolaridad y mortalidad adulta acompañan a la esperanza de vida, pero eso no prueba que la causen.**
