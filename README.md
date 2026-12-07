@@ -22,7 +22,7 @@ Es un indicador fácil de entender. La esperanza de vida es una cifra que cualqu
 Resume bien las condiciones de una población. Refleja su salud y su nivel de desarrollo.
 Dashboard
 
-##![Dashboard](<Captura de pantalla 2026-12-06 183520.png>)
+![Dashboard](<Captura de pantalla 2026-12-06 183520.png>)
 
 **Dashboard publicado:** https://esperanza-vida-diego.streamlit.app
 
